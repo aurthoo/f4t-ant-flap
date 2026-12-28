@@ -1,18 +1,19 @@
-# Ant Jump - Free4Talk External App
+# Ant Flap - Free4Talk External App
 
-**Ant Jump** is a React-based arcade game where an ant climbs platforms, built as an External App for [Free4Talk](https://free4talk.com). The game runs inside an iframe within Free4Talk rooms, enabling participant interaction through the Free4Talk Integration Protocol.
+**Ant Flap** is a React + TypeScript + Vite arcade game where a tiny ant flaps through the gaps in tree branches, built as an External App for [Free4Talk](https://free4talk.com). The game runs inside an iframe within Free4Talk rooms and talks to the host through the Free4Talk Integration Protocol.
 
 ## Overview
 
-Ant Jump is a side-scrolling platformer where players control an ant that must bounce off platforms to climb as high as possible. The game features:
+Ant Flap is a flappy-style game: tap or press Space to flap, and glide through the gaps in branching tree trunks. Every branch passed is one point, and the gaps get narrower while the trunks move faster the longer you survive.
 
-- **Procedurally generated platforms** with varying types (normal, moving, fragile, spring)
-- **Physics-based gameplay** with gravity, jumping, and movement
-- **Best score tracking** using local storage
-- **Sound toggle** for bounce/spring/crack/death effects
-- **Share score** functionality
+- **One-button gameplay** — tap/click or <kbd>Space</kbd>/<kbd>ArrowUp</kbd> to flap
+- **Procedurally spawned branches** with a gap that narrows as the score rises
+- **Score + best score** persisted per browser (`antflap-store`)
+- **Medals** at 5, 10, 20 and 30+ points
+- **Web Audio sound effects** with a mute toggle (auto-muted in MINIMIZED display mode)
+- **Share score** via the clipboard, with a fallback for permissions
 
-The app follows the [Free4Talk External App Integration Protocol](https://github.com/daoquangphuong/app-store), communicating with Free4Talk via `window.postMessage` and rendering participant profiles using iframes.
+The app follows the [Free4Talk External App Integration Protocol](https://github.com/daoquangphuong/app-store), communicating with Free4Talk via `window.postMessage` and rendering participant profiles with iframes.
 
 ## Development
 
@@ -34,6 +35,9 @@ pnpm build
 # Lint code
 pnpm lint
 
+# Run tests
+pnpm test
+
 # Preview production build
 pnpm preview
 ```
@@ -41,62 +45,48 @@ pnpm preview
 ### Project Structure
 
 ```
-f4t-ant-jump/
+f4t-ant-flap/
 ├── src/
-│   ├── App.tsx          # Root component with Free4Talk integration
-│   ├── main.tsx         # React root rendering
-│   ├── components/Game.tsx  # Main game logic and canvas
+│   ├── App.tsx                 # Root: Free4Talk event wiring + <AntFlap />
+│   ├── main.tsx                # React root rendering
+│   ├── components/AntFlap.tsx  # Canvas, game loop, input, HUD and overlays
 │   ├── store/free4talkStore.ts # Free4Talk participant and room state
-│   ├── store/gameStore.ts     # Zustand store (best score, mute state)
-│   ├── utils/game.ts    # Game constants, types, physics
-│   └── assets/          # Internal source files
-│       ├── free4talk.js # Free4Talk API library
-│       └── main.js      # Main integration file
+│   ├── store/gameStore.ts      # Zustand store (best score, mute state)
+│   ├── utils/flap.ts           # Pure game logic: world, physics, pipes, scoring
+│   ├── utils/audio.ts          # Web Audio blips and mute state
+│   └── App.css                 # Layout, HUD, overlays and responsive scaling
 ├── public/
-│   ├── assets/
-│   │   ├── free4talk.js # Vite-served Free4Talk library
-│   │   └── main.js      # Vite-served main integration
-│   ├── index.html       # HTML entry point
+│   ├── free4talk.js            # Free4Talk client (window.Free4Talk)
+│   ├── icon.png                # 48x48 app icon
 │   └── favicon.svg
-├── vite.config.ts       # Vite configuration
-├── eslint.config.js     # ESLint configuration
-├── tsconfig.json        # TypeScript config
-├── tsconfig.app.json    # App TypeScript config
-├── tsconfig.node.json   # Node TypeScript config
-└── package.json         # Dependencies
+├── index.html                  # HTML entry point
+├── vite.config.ts              # Vite configuration (relative base)
+├── eslint.config.js            # ESLint configuration
+├── tsconfig*.json              # TypeScript configuration
+└── package.json                # Dependencies and scripts
 ```
 
 ### Free4Talk Integration
 
 The app integrates with Free4Talk using the official protocol:
 
-1. **Initialization**: `window.Free4Talk()` is called in `App.tsx` to initialize the Free4Talk context
-2. **Ready state**: `free4Talk.sendReady()` sends initialization complete signal
-3. **Participant info**: Receives `ME`, `PARTICIPANT_LIST`, and `DISPLAY_MODE` events
-4. **Message handling**: Sends and receives TCP/UDP messages between participants
-5. **Profile rendering**: Renders participant name and avatar iframes
-6. **Display mode handling**: Auto-mutes audio when display mode is MINIMIZED
+1. **Initialization**: `window.Free4Talk()` is called in `App.tsx` to initialize the Free4Talk context.
+2. **Ready state**: `free4Talk.sendReady()` sends the initialization-complete signal after a short delay.
+3. **Participant info**: Receives `ME`, `PARTICIPANT_LIST` and `DISPLAY_MODE` events.
+4. **Message handling**: Listens for `free4talk:message` (the game itself does not exchange moves yet).
+5. **Display mode**: Auto-mutes audio when the display mode becomes `MINIMIZED`.
 
 Key event listeners in `App.tsx`:
 
-- `free4talk:me` - Current participant info `{ id, role }`
-- `free4talk:participant-list` - Array of participant objects
-- `free4talk:display-mode` - `'NORMAL'` or `'MINIMIZED'`
-- `free4talk:ready` - Initialization complete
-- `free4talk:message` - Message from another participant
+| Event                        | Detail                                    | Description                      |
+| ---------------------------- | ----------------------------------------- | -------------------------------- |
+| `free4talk:me`               | `{ from, data: { id, role } }`            | Current participant info         |
+| `free4talk:participant-list` | `{ from, data: [{ id, role }] }`           | Updated participant list         |
+| `free4talk:display-mode`     | `{ from, data: 'NORMAL' \| 'MINIMIZED' }` | Display mode change              |
+| `free4talk:ready`            | `{ from, data }`                          | Initialization complete          |
+| `free4talk:message`          | `{ from, data: string }`                  | Message from another participant |
 
-API via `window.antFree4Talk` (exported from `src/assets/main.js`):
-
-- `getMyId()` - Returns current participant ID
-- `getMyRole()` - Returns `'OWNER'` or `'GUEST'`
-- `getParticipantList()` - Returns array of participant objects
-- `getDisplayMode()` - Returns `'NORMAL'` or `'MINIMIZED'`
-- `sendMessage(to, message)` - Send message to participant
-- `sendTcpMessage(to, message)` - Send TCP-reliable message
-- `sendUdpMessage(to, message)` - Send UDP-best-effort message
-- `renderName(id, styles)` - Create participant name iframe
-- `renderAvatar(id, styles)` - Create participant avatar iframe
-- `toggleMuted()` - Toggle game audio mute
+`public/free4talk.js` provides `window.Free4Talk()` with `sendReady`, `sendMessage`, `sendTcpMessage` and `sendUdpMessage`. The app keeps its own room state in `src/store/free4talkStore.ts` (`me`, `participantList`, `displayMode`, `isReady`, `myBestScore`) and mirrors the local best score into it.
 
 ### Testing Locally
 
@@ -104,14 +94,14 @@ API via `window.antFree4Talk` (exported from `src/assets/main.js`):
    ```
    https://www.free4talk.com/room/abcde?app-store-dev=true
    ```
-2. Open App Store and Add New App
-3. Load your app at `http://localhost:5173/`
+2. Open App Store and Add New App.
+3. Load your app at `http://localhost:5173/`.
 4. Verify:
    - `free4talk:ready` event received
    - `free4talk:me` event received with participant ID
    - `free4talk:participant-list` updated correctly
    - `free4talk:display-mode` handled (mute/unmute)
-   - Messages sent and received via TCP/UDP
+   - The game starts, flaps, scores and shows the game-over overlay
 
 ### Publishing Requirements
 
@@ -132,8 +122,8 @@ Send email to: `free4talk.help@gmail.com`
 ```
 Subject: Request to Publish an External App on Free4Talk
 
-App Name: Ant Jump
-App Description: A React-based arcade game where an ant climbs platforms.
+App Name: Ant Flap
+App Description: A flappy arcade game where a tiny ant flies through branches.
 GitHub Username: your-username
 GitHub Repository: your-repo
 App Path: /
@@ -145,30 +135,26 @@ Contact Email: developer@example.com
 - ✅ Free and non-commercial
 - ✅ No advertisements or monetization
 - ✅ No personal information collection
-- ✅ No prohibited authentication systems
 - ✅ Follow Integration Protocol
 - ✅ No negative performance impact on Free4Talk
 
 #### Important Notes
 
-- Keep GitHub repository public
-- Do not rename/move app directory after publication
-- Do not remove `index.html` or `icon.png`
-- Contact Free4Talk if changing repository or app path
+- Keep the GitHub repository public.
+- Do not rename/move the app directory after publication.
+- Do not remove `index.html` or `icon.png`.
+- Contact Free4Talk if changing repository or app path.
 
 ## Available Scripts
 
 | Script         | Description                                       |
 | -------------- | ------------------------------------------------- |
 | `pnpm dev`     | Start development server at http://localhost:5173 |
-| `pnpm build`   | Build production bundle                           |
+| `pnpm build`   | Build production bundle (`tsc -b && vite build`)  |
+| `pnpm lint`    | Run ESLint                                       |
+| `pnpm test`    | Run unit tests (`node --test`)                    |
 | `pnpm preview` | Preview production build                          |
-| `pnpm lint`    | Run ESLint type checking                          |
 
 ## License
 
 MIT License - feel free to use this code for your own Free4Talk External App.
-
-```
-
-```

@@ -1,4 +1,4 @@
-# Integration Protocol - Ant Jump Free4Talk App
+# Integration Protocol - Ant Flap Free4Talk App
 
 This document explains how External Apps communicate with Free4Talk using postMessage, handle participants, and render participant profiles.
 
@@ -217,22 +217,16 @@ function Free4TalkIntegration() {
 export default Free4TalkIntegration;
 ```
 
-## 8. window.antFree4Talk API
+## 8. window.Free4Talk API
 
-Export functions available from `src/assets/main.js`:
+Export functions available from `public/free4talk.js`:
 
-| Function                      | Description                                   |
-| ----------------------------- | --------------------------------------------- |
-| `getMyId()`                   | Returns current participant ID                |
-| `getMyRole()`                 | Returns current role (`'OWNER'` or `'GUEST'`) |
-| `getParticipantList()`        | Returns array of participant objects          |
-| `getDisplayMode()`            | Returns `'NORMAL'` or `'MINIMIZED'`           |
-| `sendMessage(to, message)`    | Send a message to a participant               |
-| `sendTcpMessage(to, message)` | Send TCP-reliable message                     |
-| `sendUdpMessage(to, message)` | Send UDP-best-effort message                  |
-| `renderName(id, styles)`      | Create participant name iframe                |
-| `renderAvatar(id, styles)`    | Create participant avatar iframe              |
-| `toggleMuted()`               | Toggle game audio mute                        |
+| Function                      | Description                        |
+| ----------------------------- | ---------------------------------- |
+| `sendReady()`                 | Announce app initialization        |
+| `sendMessage(to, message)`    | Send a message to a participant     |
+| `sendTcpMessage(to, message)` | Send TCP-reliable message           |
+| `sendUdpMessage(to, message)` | Send UDP-best-effort message        |
 
 ## 9. Message Protocol Details
 

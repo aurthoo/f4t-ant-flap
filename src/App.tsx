@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import "./App.css";
-import Game from "./components/Game";
+import AntFlap from "./components/AntFlap";
 import {
   useFree4TalkStore,
   type Free4TalkDisplayMode,
@@ -12,11 +12,11 @@ type Free4TalkEvent<T> = CustomEvent<{ from: string; data: T }>;
 
 function App() {
   const free4TalkRef = useRef<ReturnType<typeof window.Free4Talk> | null>(null);
-  const { best: gameBest } = useGameStore((s) => s);
+  const gameBest = useGameStore((s) => s.best);
 
   useEffect(() => {
     // Sync game best score to Free4Talk store
-    useFree4TalkStore.getState().setMyBestHeight(gameBest);
+    useFree4TalkStore.getState().setMyBestScore(gameBest);
   }, [gameBest]);
 
   useEffect(() => {
@@ -89,7 +89,7 @@ function App() {
   return (
     <>
       <main>
-        <Game />
+        <AntFlap />
       </main>
       <div className="footer">Made by Aurtho · v1.0.0</div>
     </>

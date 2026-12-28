@@ -1,5 +1,5 @@
 {
-  "name": "f4t-ant-jump",
+  "name": "f4t-ant-flap",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "node --test",
     "preview": "vite preview"
   },
   "dependencies": {

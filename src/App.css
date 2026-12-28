@@ -37,11 +37,8 @@ body {
 .wrap {
   position: relative;
   container-type: inline-size;
-  /* 画布 420×640：宽度必须同时受「可用高度」反推约束，否则窄高视口(手机竖屏/笔记本)里
-       wrap 被 flex 压扁、画布溢出被 overflow:hidden 裁掉，底部玩法区整个掉出屏幕。
-       .656 ≈ 420/640 */
-  width: min(520px, 100%, max(200px, calc((100vh - 32px) * 0.656)));
-  width: min(520px, 100%, max(200px, calc((100svh - 32px) * 0.656)));
+  width: min(420px, 100%, max(200px, calc((100vh - 32px) * 0.656)));
+  width: min(420px, 100%, max(200px, calc((100svh - 32px) * 0.656)));
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
@@ -56,46 +53,33 @@ canvas {
 
 .hud {
   position: absolute;
-  top: 0;
+  top: 14px;
   left: 0;
   right: 0;
   display: flex;
-  justify-content: space-between;
-  padding: 12px 14px;
+  justify-content: center;
   pointer-events: none;
 }
 
-.hud-item {
-  background: rgba(15, 30, 40, 0.55);
-  border-radius: 10px;
-  padding: 6px 12px;
-  color: #fff;
-  font-size: 15px;
+.score-display {
+  font-size: clamp(32px, 11cqi, 52px);
   font-weight: 800;
-  letter-spacing: 1px;
+  color: #fff;
+  text-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.35),
+    0 0 18px rgba(0, 0, 0, 0.2);
+  line-height: 1;
 }
 
-.hud-item small {
-  font-weight: 600;
-  opacity: 0.65;
-  font-size: 10px;
-  letter-spacing: 1px;
-  display: block;
-}
-
-.hud-item.accent {
-  color: #ffd76e;
-}
-
-#mute-btn {
+.mute-btn {
   position: absolute;
-  top: 56px;
+  top: 12px;
   right: 12px;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 10px;
-  width: 30px;
-  height: 30px;
-  font-size: 15px;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
   padding: 0;
   cursor: pointer;
   z-index: 5;
@@ -129,7 +113,7 @@ canvas {
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 
-.title .sub {
+.title .en {
   display: block;
   font-size: clamp(9px, 2.857cqi, 12px);
   font-weight: 600;
@@ -138,7 +122,7 @@ canvas {
   margin-top: clamp(2px, 0.952cqi, 4px);
 }
 
-.icon-big {
+.ant-big {
   font-size: clamp(32px, 15.238cqi, 64px);
   animation: float 2s ease-in-out infinite;
 }

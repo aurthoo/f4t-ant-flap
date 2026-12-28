@@ -1,6 +1,6 @@
-# Free4Talk External App Integration for Ant Jump
+# Free4Talk External App Integration for Ant Flap
 
-This document explains the Free4Talk External App integration for the Ant Jump game.
+This document explains the Free4Talk External App integration for the Ant Flap game.
 Based on the Free4Talk External App Integration Protocol.
 
 ## Before You Start
@@ -19,7 +19,7 @@ Based on the Free4Talk External App Integration Protocol.
 - Three display modes: `NORMAL`, `MINIMIZED`, and custom
 - Two protocols for messages: `TCP` (reliable) and `UDP` (best-effort)
 
-### Supported Features in Ant Jump
+### Supported Features in Ant Flap
 
 - ✅ Send and receive messages between participants
 - ✅ Display participant names and avatars via iframes
@@ -39,7 +39,7 @@ Based on the Free4Talk External App Integration Protocol.
 ### 1. Initialize Free4Talk
 
 ```javascript
-// In public/assets/main.js (already implemented)
+// In src/App.tsx (already implemented)
 const free4Talk = window.Free4Talk();
 // After setting up event listeners:
 free4Talk.sendReady();
@@ -135,34 +135,32 @@ window.addEventListener("free4talk:display-mode", (event) => {
 ## Project Structure
 
 ```
-f4t-ant-jump/
+f4t-ant-flap/
 ├── src/
-│   ├── App.tsx          # Root component rendering Game canvas
-│   ├── main.tsx         # React root rendering
-│   ├── components/Game.tsx  # Main game logic
+│   ├── App.tsx                # Root component with Free4Talk integration
+│   ├── main.tsx               # React root rendering
+│   ├── components/AntFlap.tsx # Canvas game component
 │   ├── store/free4talkStore.ts # Free4Talk participant and room state
 │   ├── store/gameStore.ts     # Zustand store (best score, mute state)
-│   ├── utils/game.ts    # Game constants, types, physics
-│   └── assets/          # Internal source files
-│       ├── free4talk.js # Free4Talk API library
-│       └── main.js      # Main integration file
+│   ├── utils/flap.ts          # Game constants, types, physics
+│   ├── utils/audio.ts         # Web Audio sound effects
+│   └── App.css                # Layout, HUD and overlays
 ├── public/
-│   ├── assets/
-│   │   ├── free4talk.js # Vite-served Free4Talk library
-│   │   └── main.js      # Vite-served main integration
-│   ├── index.html       # HTML entry point
+│   ├── free4talk.js           # Free4Talk API library
+│   ├── icon.png               # 48x48 app icon
 │   └── favicon.svg
-└── vite.config.ts       # Vite configuration
+├── index.html                 # HTML entry point
+├── tests/                     # Unit tests (node --test)
+└── vite.config.ts             # Vite configuration
 ```
 
 ## Files Modified for Free4Talk
 
 ### `index.html`
 
-- Added `<script src="/assets/free4talk.js"></script>`
-- Added `<script src="/assets/main.js"></script>`
+- Loads the Free4Talk client with `<script src="/free4talk.js"></script>`
 
-### `src/assets/free4talk.js`
+### `public/free4talk.js`
 
 Core Free4Talk integration library handling:
 
@@ -171,35 +169,26 @@ Core Free4Talk integration library handling:
 - Event listener for incoming messages
 - Dispatches CustomEvents for app consumption
 
-### `src/assets/main.js`
+### `src/App.tsx`
 
 Main application integration:
 
-- `MAIN_STATE` management (`me`, `participantList`, `displayMode`)
-- All Free4Talk event handlers
-- Auto-mute when display mode changes to MINIMIZED
-- Exported `window.antFree4Talk` API
+- Creates the `Free4Talk` client once in a ref
+- Subscribes to `free4talk:me`, `free4talk:participant-list`, `free4talk:display-mode`, `free4talk:ready` and `free4talk:message`
+- Keeps the Free4Talk store in sync
+- Auto-mutes audio when the display mode changes to MINIMIZED
+- Sends `READY` after initialization
 
-### `public/assets/` (copies)
+## window.Free4Talk API
 
-Vite public directory copies for direct serving.
+Export functions available from `public/free4talk.js`:
 
-## window.antFree4Talk API
-
-Export functions available from `main.js`:
-
-| Function                      | Description                                   |
-| ----------------------------- | --------------------------------------------- |
-| `getMyId()`                   | Returns current participant ID                |
-| `getMyRole()`                 | Returns current role (`'OWNER'` or `'GUEST'`) |
-| `getParticipantList()`        | Returns array of participant objects          |
-| `getDisplayMode()`            | Returns `'NORMAL'` or `'MINIMIZED'`           |
-| `sendMessage(to, message)`    | Send a message to a participant               |
-| `sendTcpMessage(to, message)` | Send TCP-reliable message                     |
-| `sendUdpMessage(to, message)` | Send UDP-best-effort message                  |
-| `renderName(id, styles)`      | Create participant name iframe                |
-| `renderAvatar(id, styles)`    | Create participant avatar iframe              |
-| `toggleMuted()`               | Toggle game audio mute                        |
+| Function                      | Description                        |
+| ----------------------------- | ---------------------------------- |
+| `sendReady()`                 | Announce app initialization        |
+| `sendMessage(to, message)`    | Send a message to a participant     |
+| `sendTcpMessage(to, message)` | Send TCP-reliable message           |
+| `sendUdpMessage(to, message)` | Send UDP-best-effort message        |
 
 ## Testing Locally
 
@@ -255,8 +244,8 @@ Send email to: `free4talk.help@gmail.com`
 ```
 Subject: Request to Publish an External App on Free4Talk
 
-App Name: Ant Jump
-App Description: A React-based arcade game where an ant climbs platforms.
+App Name: Ant Flap
+App Description: A flappy arcade game where a tiny ant flies through branches.
 GitHub Username: your-username
 GitHub Repository: your-repo
 App Path: /
@@ -294,6 +283,7 @@ Contact Email: developer@example.com
 - [ ] `free4talk:me` event received with participant ID
 - [ ] `free4talk:participant-list` updated correctly
 - [ ] `free4talk:display-mode` handled (mute/unmute)
+- [ ] Game starts, flaps, scores and shows the game-over overlay
 - [ ] Messages sent and received via TCP/UDP
 - [ ] Profile iframes render correctly
 

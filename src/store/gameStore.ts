@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 interface GameStore {
+  /** Best score (pipes passed) for this browser. */
   best: number;
   muted: boolean;
   setBest: (b: number) => void;
@@ -16,6 +17,6 @@ export const useGameStore = create<GameStore>()(
       setBest: (b) => set({ best: b }),
       toggleMuted: () => set((s) => ({ muted: !s.muted })),
     }),
-    { name: "antjump-store" }
+    { name: "antflap-store" }
   )
 );
