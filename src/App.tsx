@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import "./App.css";
 import AntFlap from "./components/AntFlap";
+import Lobby from "./components/Lobby";
+import Match from "./components/Match";
+import { useAntFlapSession } from "./hooks/useAntFlapSession";
 import {
   useFree4TalkStore,
   type Free4TalkDisplayMode,
@@ -13,6 +16,7 @@ type Free4TalkEvent<T> = CustomEvent<{ from: string; data: T }>;
 function App() {
   const free4TalkRef = useRef<ReturnType<typeof window.Free4Talk> | null>(null);
   const gameBest = useGameStore((s) => s.best);
+  const session = useAntFlapSession();
 
   useEffect(() => {
     // Sync game best score to Free4Talk store
@@ -86,10 +90,53 @@ function App() {
     };
   }, []);
 
+  const flap = useCallback(() => session.dispatch({ type: "FLAP" }), [session]);
+  const rematch = useCallback(() => session.dispatch({ type: "REMATCH" }), [session]);
+  const backToLobby = useCallback(
+    () => session.dispatch({ type: "BACK_TO_LOBBY" }),
+    [session],
+  );
+
+  const multiplayer = Boolean(session.localId) && session.mode === "multiplayer";
+
   return (
     <>
       <main>
-        <AntFlap />
+        {multiplayer ? (
+          session.state ? (
+            session.state.phase === "lobby" ? (
+              <Lobby session={session} />
+            ) : (
+              <Match
+                session={session}
+                onFlap={flap}
+                onRematch={rematch}
+                onBackToLobby={backToLobby}
+                onResync={session.resync}
+              />
+            )
+          ) : (
+            <div className="wrap">
+              <div className="lobby">
+                <div className="title">CONNECTING…</div>
+                <div className="tip">Waiting for the host to open the match.</div>
+              </div>
+            </div>
+          )
+        ) : (
+          <div className="solo-shell">
+            <AntFlap />
+            {session.localId ? (
+              <button className="solo-back" type="button" onClick={session.exitSolo}>
+                BACK TO LOBBY
+              </button>
+            ) : (
+              <p className="standalone-note">
+                Multiplayer opens inside a Free4Talk room. You can play solo here.
+              </p>
+            )}
+          </div>
+        )}
       </main>
       <div className="footer">Made by Aurtho · v1.0.0</div>
     </>

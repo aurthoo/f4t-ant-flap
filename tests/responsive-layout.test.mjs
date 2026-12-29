@@ -29,7 +29,7 @@ test("scales overlay layout with the rendered game canvas", () => {
 test("sizes the wrap to the 420x640 canvas with the source height budget", () => {
   assert.match(
     rule(".wrap"),
-    /width:\s*min\(420px, 100%, max\(200px, calc\(\(100svh - 130px\) \* 0\.656\)\)\)/,
+    /width:\s*min\(420px, 100%, max\(200px, calc\(\(100svh - 32px\) \* 0\.656\)\)\)/,
   );
 });
 

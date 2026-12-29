@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ant Flap mock room</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 16px;
+        background: #10202c;
+        color: #fff;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      iframe {
+        width: 420px;
+        height: 640px;
+        border: 2px solid #355066;
+        background: #7ec8e3;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #08141b;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        max-height: 40vh;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <iframe id="owner" src="/owner" title="owner"></iframe>
+      <iframe id="guest" src="/guest" title="guest"></iframe>
+      <iframe id="spectator" src="/spectator" title="spectator"></iframe>
+    </div>
+    <pre id="report">running…</pre>
+
+    <script>
+      const ORIGIN = "http://localhost:6969";
+      const IDS = { owner: "p1", guest: "p2", spectator: "p3" };
+      const ROLES = { owner: "OWNER", guest: "GUEST", spectator: "GUEST" };
+      const FRAMES = {
+        owner: document.getElementById("owner"),
+        guest: document.getElementById("guest"),
+        spectator: document.getElementById("spectator"),
+      };
+      const WINDOW_TO_SLOT = new Map();
+      for (const [slot, frame] of Object.entries(FRAMES)) {
+        WINDOW_TO_SLOT.set(frame.contentWindow, IDS[slot]);
+      }
+
+      const PARTICIPANTS = [
+        { id: IDS.owner, role: "OWNER" },
+        { id: IDS.guest, role: "GUEST" },
+        { id: IDS.spectator, role: "GUEST" },
+      ];
+
+      const report = { pass: false, checks: [], error: null, wire: [] };
+      const wire = report.wire;
+
+      const stage = (label) => {
+        document.getElementById("report").textContent = "stage: " + label;
+      };
+
+      window.addEventListener("error", (event) => {
+        report.error = String((event && event.message) || "window error");
+        document.title = "FAIL";
+        document.getElementById("report").textContent = JSON.stringify(report, null, 2);
+      });
+
+      function check(name, condition, detail) {
+        report.checks.push({ name, pass: Boolean(condition), detail: detail ?? null });
+        if (!condition) report.pass = false;
+      }
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function waitFor(predicate, timeout = 8000, interval = 100) {
+        const started = Date.now();
+        while (Date.now() - started < timeout) {
+          if (predicate()) return true;
+          await wait(interval);
+        }
+        return predicate();
+      }
+
+      const text = (slot) => FRAMES[slot].contentDocument.body.innerText;
+
+      function send(slot, cmd, data) {
+        FRAMES[slot].contentWindow.postMessage({ cmd, from: "harness", data }, ORIGIN);
+      }
+
+      function handshake() {
+        for (const slot of ["owner", "guest", "spectator"]) {
+          send(slot, "ME", { id: IDS[slot], role: ROLES[slot] });
+          send(slot, "PARTICIPANT_LIST", PARTICIPANTS);
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        const message = event.data;
+        if (!message || message.cmd !== "MESSAGE") return;
+        const sender = WINDOW_TO_SLOT.get(event.source);
+        if (!sender) return;
+        if (message.data && message.data.type === "ACTION") {
+          wire.push({
+            from: sender,
+            seq: message.data.seq,
+            type: message.data.payload?.type,
+            ready: message.data.payload?.ready,
+            seat: message.data.payload?.seat,
+          });
+        }
+        const targets = String(message.to || "")
+          .split("|")
+          .filter(Boolean);
+        for (const target of targets) {
+          const slot = Object.keys(IDS).find((key) => IDS[key] === target);
+          if (slot) {
+            FRAMES[slot].contentWindow.postMessage(
+              { cmd: "MESSAGE", from: sender, data: message.data },
+              ORIGIN,
+            );
+          }
+        }
+      });
+
+      const handshakeTimer = setInterval(handshake, 700);
+      setTimeout(() => clearInterval(handshakeTimer), 12000);
+
+      function clickExact(slot, label) {
+        const buttons = [
+          ...FRAMES[slot].contentDocument.querySelectorAll("button"),
+        ];
+        const button = buttons.find(
+          (candidate) => candidate.textContent.trim().toUpperCase() === label.toUpperCase(),
+        );
+        if (!button) return false;
+        button.click();
+        return true;
+      }
+
+      function isEnabled(slot, label) {
+        return [...FRAMES[slot].contentDocument.querySelectorAll("button")].some(
+          (button) =>
+            button.textContent.trim().toUpperCase() === label.toUpperCase() &&
+            !button.disabled,
+        );
+      }
+
+      function flap(slot) {
+        const frame = FRAMES[slot];
+        const canvas = frame.contentDocument.querySelector("canvas");
+        if (!canvas) return;
+        canvas.dispatchEvent(
+          new frame.contentWindow.PointerEvent("pointerdown", {
+            bubbles: true,
+            clientX: 120,
+            clientY: 220,
+          }),
+        );
+      }
+
+      function displayMode(slot, mode) {
+        FRAMES[slot].contentWindow.dispatchEvent(
+          new FRAMES[slot].contentWindow.CustomEvent("free4talk:display-mode", {
+            detail: { from: "harness", data: mode },
+          }),
+        );
+      }
+
+      function scores(slot) {
+        const match = /P1 (\d+)[\s\S]*?P2 (\d+)/.exec(text(slot));
+        return match ? [Number(match[1]), Number(match[2])] : null;
+      }
+
+      async function scenario() {
+        stage("start");
+        try {
+          check("owner reaches lobby", await waitFor(() => text("owner").includes("MULTIPLAYER LOBBY")));
+          check("guest reaches lobby", await waitFor(() => text("guest").includes("MULTIPLAYER LOBBY")));
+          check("spectator reaches lobby", await waitFor(() => text("spectator").includes("MULTIPLAYER LOBBY")));
+          stage("lobbies");
+
+          check("guest joins seat 2", await (clickExact("guest", "JOIN SEAT 2") && waitFor(() => text("guest").includes("Seat 2") && text("guest").includes("(you)"))));
+          stage("joined");
+
+          check(
+            "guest readies",
+            await (async () => {
+              for (let attempt = 0; attempt < 3; attempt += 1) {
+                clickExact("guest", "READY");
+                await wait(600);
+                if (
+                  [...FRAMES.guest.contentDocument.querySelectorAll("button")].some(
+                    (b) => b.textContent.trim().toUpperCase() === "NOT READY",
+                  )
+                ) {
+                  return true;
+                }
+              }
+              return false;
+            })(),
+          );
+
+          check("owner readies", await (clickExact("owner", "READY") && waitFor(() => [...FRAMES.owner.contentDocument.querySelectorAll("button")].some((b) => b.textContent.trim().toUpperCase() === "NOT READY"))));
+
+          check("owner start enabled", await waitFor(() => isEnabled("owner", "START")));
+          stage("start-enabled");
+
+          check(
+            "owner starts match",
+            await (isEnabled("owner", "START") &&
+              clickExact("owner", "START") &&
+              waitFor(() => text("owner").includes("PLAYING") && text("guest").includes("PLAYING"), 15000)),
+          );
+
+          for (let i = 0; i < 5; i += 1) {
+            flap("owner");
+            flap("guest");
+            await wait(120);
+          }
+          await wait(1500);
+
+          check("both clients playing",
+            await (waitFor(() => text("owner").includes("PLAYING") && text("guest").includes("PLAYING"), 15000) &&
+              text("owner").includes("PLAYING") &&
+              text("guest").includes("PLAYING")),
+            {
+              owner: text("owner").slice(0, 200),
+              guest: text("guest").slice(0, 200),
+            },
+          );
+          stage("playing");
+
+          const ownerScores = scores("owner");
+          const guestScores = scores("guest");
+          check("scores converge", Boolean(ownerScores && guestScores && ownerScores[0] === guestScores[0] && ownerScores[1] === guestScores[1]), {
+            owner: ownerScores,
+            guest: guestScores,
+          });
+
+          displayMode("owner", "MINIMIZED");
+          check("owner paused", await waitFor(() => text("owner").includes("PAUSED"), 6000));
+          check("guest sees paused", await waitFor(() => text("guest").includes("PAUSED"), 6000));
+
+          displayMode("owner", "NORMAL");
+          check("owner resumed", await waitFor(() => text("owner").includes("PLAYING"), 6000));
+          check("guest sees resumed", await waitFor(() => text("guest").includes("PLAYING"), 6000));
+
+          displayMode("owner", "MINIMIZED");
+          await waitFor(() => text("spectator").includes("PAUSED"), 6000);
+          const spectatorBefore = text("spectator");
+          flap("spectator");
+          await wait(400);
+          check(
+            "spectator flap does not change its view",
+            text("spectator") === spectatorBefore,
+          );
+
+          displayMode("owner", "NORMAL");
+          await waitFor(() => text("owner").includes("PLAYING"), 6000);
+
+          report.pass = report.checks.every((entry) => entry.pass);
+        } catch (error) {
+          report.error = String((error && error.stack) || error);
+        }
+
+        document.getElementById("report").textContent = JSON.stringify(report, null, 2);
+        document.title = report.pass ? "PASS" : "FAIL";
+      }
+
+      handshake();
+      scenario();
+    </script>
+  </body>
+</html>

@@ -3,7 +3,9 @@ window.Free4Talk = function Free4Talk() {
         throw new Error('Not found parent window');
     }
 
-    const isDEV = window.location.href.indexOf('http://localhost:3456/') === 0;
+    const isDEV =
+      window.location.href.indexOf("http://localhost:3456/") === 0 ||
+      window.location.href.indexOf("http://localhost:6969/") === 0;
 
     const PARENT_ORIGIN = isDEV
         ? 'http://localhost:6969'
