@@ -91,13 +91,17 @@ function App() {
   }, []);
 
   const flap = useCallback(() => session.dispatch({ type: "FLAP" }), [session]);
-  const rematch = useCallback(() => session.dispatch({ type: "REMATCH" }), [session]);
+  const rematch = useCallback(
+    () => session.dispatch({ type: "REMATCH" }),
+    [session],
+  );
   const backToLobby = useCallback(
     () => session.dispatch({ type: "BACK_TO_LOBBY" }),
     [session],
   );
 
-  const multiplayer = Boolean(session.localId) && session.mode === "multiplayer";
+  const multiplayer =
+    Boolean(session.localId) && session.mode === "multiplayer";
 
   return (
     <>
@@ -119,7 +123,9 @@ function App() {
             <div className="wrap">
               <div className="lobby">
                 <div className="title">CONNECTING…</div>
-                <div className="tip">Waiting for the host to open the match.</div>
+                <div className="tip">
+                  Waiting for the host to open the match.
+                </div>
               </div>
             </div>
           )
@@ -127,18 +133,23 @@ function App() {
           <div className="solo-shell">
             <AntFlap />
             {session.localId ? (
-              <button className="solo-back" type="button" onClick={session.exitSolo}>
+              <button
+                className="solo-back"
+                type="button"
+                onClick={session.exitSolo}
+              >
                 BACK TO LOBBY
               </button>
             ) : (
               <p className="standalone-note">
-                Multiplayer opens inside a Free4Talk room. You can play solo here.
+                Multiplayer opens inside a Free4Talk room. You can play solo
+                here.
               </p>
             )}
           </div>
         )}
       </main>
-      <div className="footer">Made by Aurtho · v1.0.0</div>
+      <div className="footer">Made by Aurtho · v1.1.0</div>
     </>
   );
 }
