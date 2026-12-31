@@ -112,10 +112,41 @@ window.Free4Talk = function Free4Talk() {
 
     window.addEventListener('message', handleMessage);
 
+    const renderName = function(participantId, options) {
+        const iframe = document.createElement('iframe');
+        iframe.src = `/free4talk?name=${participantId}`;
+        iframe.style.border = 'none';
+        iframe.style.padding = '8px';
+        iframe.style.fontSize = options.fontSize;
+        iframe.style.color = options.color;
+        iframe.style.background = 'rgba(0, 0, 0, 0.5)';
+        iframe.style.borderRadius = '4px';
+        iframe.style.minWidth = '120px';
+        iframe.style.wordBreak = 'break-all';
+        iframe.title = `Participant: ${participantId}`;
+        return iframe;
+    };
+
+    const renderAvatar = function(participantId, options) {
+        const avatarUrl = `/avatar/${participantId}.png`;
+        const iframe = document.createElement('iframe');
+        iframe.src = avatarUrl;
+        iframe.style.border = 'none';
+        iframe.style.width = options.width;
+        iframe.style.height = options.height;
+        iframe.style.background = '#fff';
+        iframe.style.borderRadius = '50%';
+        iframe.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.2)';
+        iframe.title = `Avatar: ${participantId}`;
+        return iframe;
+    };
+
     return {
         sendReady,
         sendMessage,
         sendTcpMessage,
         sendUdpMessage,
+        renderName,
+        renderAvatar,
     };
 };

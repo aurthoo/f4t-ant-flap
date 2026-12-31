@@ -18,6 +18,25 @@ function App() {
   const gameBest = useGameStore((s) => s.best);
   const session = useAntFlapSession();
 
+  // Render participant profile helper (defined before useEffect)
+  const renderParticipantProfile = (
+    participant: Free4TalkParticipant,
+    free4Talk: {
+      renderName: (participantId: string, options: { fontSize: string; color: string }) => HTMLIFrameElement;
+      renderAvatar: (participantId: string, options: { width: string; height: string }) => HTMLIFrameElement;
+    },
+  ) => {
+    // Render name iframe
+    const nameOptions = { fontSize: "14px", color: "#ffffff" };
+    const nameIframe = free4Talk.renderName(participant.id, nameOptions);
+    document.body.appendChild(nameIframe);
+
+    // Render avatar iframe
+    const avatarOptions = { width: "48px", height: "48px" };
+    const avatarIframe = free4Talk.renderAvatar(participant.id, avatarOptions);
+    document.body.appendChild(avatarIframe);
+  };
+
   useEffect(() => {
     // Sync game best score to Free4Talk store
     useFree4TalkStore.getState().setMyBestScore(gameBest);
@@ -25,8 +44,7 @@ function App() {
 
   useEffect(() => {
     // Free4Talk integration
-    const free4Talk =
-      free4TalkRef.current ?? (free4TalkRef.current = window.Free4Talk());
+    const free4Talk = free4TalkRef.current ?? (free4TalkRef.current = window.Free4Talk() as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 
     const unregister = () => {
       window.removeEventListener("free4talk:me", onMe);
@@ -44,6 +62,8 @@ function App() {
         .detail;
       useFree4TalkStore.getState().setMe(me);
       console.info("FROM", from, "me", me);
+      // Render participant profile after receiving me
+      renderParticipantProfile(me!, free4Talk);
     };
 
     const onParticipantList = (event: Event) => {
@@ -52,6 +72,10 @@ function App() {
       ).detail;
       useFree4TalkStore.getState().setParticipantList(participantList);
       console.info("FROM", from, "participantList", participantList);
+      // Render participant profiles for all participants
+      participantList.forEach((participant) => {
+        renderParticipantProfile(participant, free4Talk);
+      });
     };
 
     const onDisplayMode = (event: Event) => {
