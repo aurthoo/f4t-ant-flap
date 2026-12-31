@@ -4,8 +4,8 @@ window.Free4Talk = function Free4Talk() {
     }
 
     const isDEV =
-      window.location.href.indexOf("http://localhost:3456/") === 0 ||
-      window.location.href.indexOf("http://localhost:6969/") === 0;
+        window.location.href.indexOf("http://localhost:3456/") === 0 ||
+        window.location.href.indexOf("http://localhost:6969/") === 0;
 
     const PARENT_ORIGIN = isDEV
         ? 'http://localhost:6969'
@@ -112,7 +112,7 @@ window.Free4Talk = function Free4Talk() {
 
     window.addEventListener('message', handleMessage);
 
-    const renderName = function(participantId, options) {
+    const renderName = function (participantId, options) {
         const iframe = document.createElement('iframe');
         iframe.src = `/free4talk?name=${participantId}`;
         iframe.style.border = 'none';
@@ -127,7 +127,7 @@ window.Free4Talk = function Free4Talk() {
         return iframe;
     };
 
-    const renderAvatar = function(participantId, options) {
+    const renderAvatar = function (participantId, options) {
         const avatarUrl = `/avatar/${participantId}.png`;
         const iframe = document.createElement('iframe');
         iframe.src = avatarUrl;

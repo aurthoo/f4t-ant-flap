@@ -22,8 +22,14 @@ function App() {
   const renderParticipantProfile = (
     participant: Free4TalkParticipant,
     free4Talk: {
-      renderName: (participantId: string, options: { fontSize: string; color: string }) => HTMLIFrameElement;
-      renderAvatar: (participantId: string, options: { width: string; height: string }) => HTMLIFrameElement;
+      renderName: (
+        participantId: string,
+        options: { fontSize: string; color: string },
+      ) => HTMLIFrameElement;
+      renderAvatar: (
+        participantId: string,
+        options: { width: string; height: string },
+      ) => HTMLIFrameElement;
     },
   ) => {
     // Render name iframe
@@ -44,7 +50,9 @@ function App() {
 
   useEffect(() => {
     // Free4Talk integration
-    const free4Talk = free4TalkRef.current ?? (free4TalkRef.current = window.Free4Talk() as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const free4Talk =
+      free4TalkRef.current ??
+      (free4TalkRef.current = window.Free4Talk() as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 
     const unregister = () => {
       window.removeEventListener("free4talk:me", onMe);
